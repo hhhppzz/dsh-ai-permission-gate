@@ -1,5 +1,11 @@
 # dsh-ai-permission-gate
 
+English | [简体中文](README.md)
+
+[![npm version](https://img.shields.io/npm/v/dsh-ai-permission-gate)](https://www.npmjs.com/package/dsh-ai-permission-gate)
+[![CI](https://github.com/hhhppzz/dsh-ai-permission-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/hhhppzz/dsh-ai-permission-gate/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/dsh-ai-permission-gate)](LICENSE)
+
 A permission gate for dsh-go AI tool calls: **the AI files a request, you approve it, the plugin applies it.**
 
 ![Promo](assets/social-preview.en.png)
@@ -28,7 +34,7 @@ A permission gate for dsh-go AI tool calls: **the AI files a request, you approv
 - **The system-control docs are comments and change records**: how the tool works, where the boundaries are, and why it is built this way.
 - **Automation first, humans only accept**: requests, approval, apply, level derivation, audit and baseline are automated; you verify at checkpoints.
 
-v0.1.1 ships the reusable gate plugin and the optional panel. The charter/policy document layer is a pattern described in the docs; you write your own rules.
+v0.1.2 ships the reusable gate plugin and the optional panel. The charter/policy document layer is a pattern described in the docs; you write your own rules.
 
 ## Who it is for
 
@@ -36,7 +42,7 @@ v0.1.1 ships the reusable gate plugin and the optional panel. The charter/policy
 - People who want to start in shadow mode, see what the AI touches, and then switch to enforce.
 - People who don't write code but want to set rules for their AI.
 
-Not for: OS-level sandboxing, stopping a hostile local user, or cross-account isolation. v0.1.1 covers guarded dsh-go tool calls; writes outside the workspace are audited, not blocked.
+Not for: OS-level sandboxing, stopping a hostile local user, or cross-account isolation. v0.1.2 covers guarded dsh-go tool calls; writes outside the workspace are audited, not blocked.
 
 ## Cold start
 
@@ -63,12 +69,26 @@ First time here? Start at `docs/冷启动.md` (Chinese), then pick by reader:
 
 Requires Node.js ≥ 22; the dsh version range is in `package.json`'s `engines.dsh`. The package name is `dsh-ai-permission-gate`. The repository root is one dsh bundle, so the core and panel install together.
 
-### From a release
+### From npm
 
-Download `dsh-ai-permission-gate-0.1.1.tgz` from [Releases](https://github.com/hhhppzz/dsh-ai-permission-gate/releases), then run in a real terminal:
+Install the current release from npm:
 
 ```bash
-dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+dsh plugin --profile web add dsh-ai-permission-gate
+```
+
+Or pin a specific version:
+
+```bash
+dsh plugin --profile web add dsh-ai-permission-gate@0.1.2
+```
+
+### From a GitHub release
+
+Download `dsh-ai-permission-gate-0.1.2.tgz` from [Releases](https://github.com/hhhppzz/dsh-ai-permission-gate/releases), then run in a real terminal:
+
+```bash
+dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.2.tgz
 ```
 
 On the Android local engine, open **Settings → Plugins → Installed → Import local** and choose that `.tgz`.
@@ -79,24 +99,27 @@ On the Android local engine, open **Settings → Plugins → Installed → Impor
 git clone https://github.com/hhhppzz/dsh-ai-permission-gate.git
 cd dsh-ai-permission-gate
 npm pack
-dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.2.tgz
 ```
 
-Then copy `config.example.json` to `~/.dsh/system-control/config.json`, create your `权限表.md` in the workspace (see `docs/权限表.md`), and in a real terminal:
+### Initialize (recommended)
+
+Run the setup wizard once in a real terminal:
 
 ```bash
 CORE=~/.dsh/profiles/web/node_modules/dsh-ai-permission-gate/packages/system-control
-node "$CORE/lib/keys.js" init
-node "$CORE/lib/baseline.js" save
+node "$CORE/lib/setup.js"
 ```
 
-Default mode is `shadow`. After reviewing `shadow.log`, switch to enforce:
+It asks for your workspace. If the permission table is missing, it creates a starter table that allows read-only access to ordinary top-level entries and keeps hidden entries and the fallback closed. When a config file exists, other fields are preserved; an existing policy table is kept. Finally, `keys.js` asks for your passphrase in the same terminal and records the baseline.
+
+Restart or reload dsh-go and open the **System control** panel. Default mode is `shadow`. After reviewing `shadow.log`, switch to enforce:
 
 ```bash
 node "$CORE/lib/apply.js" mode enforce
 ```
 
-See `docs/安装.md` (Chinese) for the full walkthrough and `docs/配置.md` for every config key.
+See `docs/安装.md` (Chinese) for the manual walkthrough and `docs/配置.md` for every config key.
 
 ## Boundary
 

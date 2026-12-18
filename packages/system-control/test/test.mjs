@@ -16,7 +16,7 @@ import {
 import { join, dirname } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const FIXTURE = join(HERE, 'fixtures', 'workspace')
@@ -82,6 +82,7 @@ const keys = await import('../lib/keys.js')
 const baselineMod = await import('../lib/baseline.js')
 const panelTable = await import('../../system-control-panel/lib/table.js')
 const panelIndex = await import('../../system-control-panel/lib/index.js')
+const setup = await import('../lib/setup.js')
 
 let pass = 0
 const fails = []
@@ -727,6 +728,37 @@ check('面板', '面板读表口径=' + '核心', 'true', String(JSON.stringify(
     check('面板', '更多视图可渲染', 'true', String(renderAfter(cfg.actions.goMore)))
     check('面板', '确认页视图可渲染', 'true', String(renderAfter(cfg.actions.setEnforce)))
   }
+}
+
+// 首次设置向导：只测纯逻辑和非 TTY 保险，不让测试碰真口令
+{
+  const items = [
+    { name: '公开目录', kind: 'directory' },
+    { name: '说明.md', kind: 'file' },
+    { name: '.env', kind: 'file' },
+    { name: '权限表.md', kind: 'file' },
+    { name: 'bad|name', kind: 'file' },
+    { name: 'link', kind: 'symlink' },
+  ]
+  const rows = setup.initialReadEntries(items)
+  check('初始化', '目录行带斜杠', 'true', String(rows.includes('公开目录/')))
+  check('初始化', '普通文件为只读行', 'true', String(rows.includes('说明.md')))
+  check('初始化', '隐藏项不自动放行', 'false', String(rows.includes('.env')))
+  check('初始化', '权限表自身不自动放行', 'false', String(rows.includes('权限表.md')))
+  check('初始化', '表格分隔符名字跳过', 'false', String(rows.some((x) => x.includes('|'))))
+  check('初始化', '符号链接跳过', 'false', String(rows.includes('link')))
+
+  const policy = setup.initialPolicyText('权限表', rows)
+  check('初始化', '生成标题', 'true', String(policy.includes('## 权限表')))
+  check('初始化', '生成只读行', 'true', String(policy.includes('| 说明.md | 工作 | √ | × | × | × |')))
+  check('初始化', '兜底全关', 'true', String(policy.includes('| 兜底 | 工作 | × | × | × | × |')))
+
+  const cli = spawnSync(process.execPath, [join(HERE, '..', 'lib', 'setup.js')], {
+    input: '',
+    encoding: 'utf8',
+  })
+  check('初始化', '非真终端拒绝运行', '1', String(cli.status))
+  check('初始化', '非真终端给出说明', 'true', String(cli.stderr.includes('真终端')))
 }
 
 // ───────── 汇总 ─────────

@@ -91,7 +91,7 @@ git ls-files | grep -E 'keys\.json|audit\.log|requests\.json|grants\.json|config
 
    ```bash
    npm pack
-   dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+   dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.2.tgz
    ```
 
    Android 本机引擎也可以由用户在 App 的「设置 → 插件 → 已安装 → 从本地导入」里选这个 `.tgz`。

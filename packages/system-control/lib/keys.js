@@ -303,48 +303,60 @@ export function verifyWith(payload, sig) {
 // App 那边表单万一不认输入框，就用这条：自己在终端里敲，口令不进任何日志、不进对话。
 // 必须是真的 TTY 才干活 —— `echo 'x\nx' | node lib/keys.js init` 这种管道会被拒，
 // 否则 AI 也能用它给自己设一把口令。
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+async function runCli() {
   const [cmd] = process.argv.slice(2)
+  if (cmd === 'state') {
+    console.log(JSON.stringify(keyState(), null, 2))
+    return
+  }
+  if (cmd !== 'init' && cmd !== 'reset') {
+    console.log('用法：node lib/keys.js state | init | reset（都要在真终端里敲）')
+    process.exitCode = 2
+    return
+  }
+  if (!process.stdin.isTTY) {
+    console.error('这条只能在真终端里手敲，管道/脚本会被拒（防止 AI 自己设口令）。')
+    process.exitCode = 1
+    return
+  }
+  const { createInterface } = await import('node:readline/promises')
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  let a = ''
+  let b = ''
   try {
-    if (cmd === 'state') {
-      console.log(JSON.stringify(keyState(), null, 2))
-    } else if (cmd === 'init' || cmd === 'reset') {
-      if (!process.stdin.isTTY) {
-        console.error('这条只能在真终端里手敲，管道/脚本会被拒（防止 AI 自己设口令）。')
-        process.exitCode = 1
-      } else {
-        const { createInterface } = await import('node:readline/promises')
-        const rl = createInterface({ input: process.stdin, output: process.stdout })
-        const a = await rl.question('口令（至少 6 位，字母数字中文都行）：')
-        const b = await rl.question('再输一遍：')
-        rl.close()
-        if (cmd === 'reset') {
-          // reset = 明确放弃旧钥匙（也就会丢掉已签发的令牌和基线）
-          for (const f of ['sealed.json', 'baseline.json']) {
-            try {
-              unlinkSync(join(dataDir(), f))
-            } catch {
-              /* 本来就没有 */
-            }
-          }
-        }
-        const out = initKeys(a, b, process.env.SYSTEM_CONTROL_OLD_PASS)
-        console.log(`设好了，指纹 ${out.fp}`)
-        // 顺手记一份基线，省得还要再跑一次
-        try {
-          const { saveBaseline } = await import('./baseline.js')
-          const made = saveBaseline(a)
-          console.log(`基线也记下了（${made.files} 个文件）`)
-        } catch (error) {
-          console.log(`基线没记成：${error?.message ?? error}（等下单独跑 node lib/baseline.js save）`)
-        }
+    a = await rl.question('口令（至少 6 位，字母数字中文都行）：')
+    b = await rl.question('再输一遍：')
+  } finally {
+    rl.close()
+  }
+  if (cmd === 'reset') {
+    // reset = 明确放弃旧钥匙（也就会丢掉已签发的令牌和基线）
+    for (const f of ['sealed.json', 'baseline.json']) {
+      try {
+        unlinkSync(join(dataDir(), f))
+      } catch {
+        /* 本来就没有 */
       }
-    } else {
-      console.log('用法：node lib/keys.js state | init | reset（都要在真终端里敲）')
-      process.exitCode = 2
     }
+  }
+  const out = initKeys(a, b, process.env.SYSTEM_CONTROL_OLD_PASS)
+  console.log(`设好了，指纹 ${out.fp}`)
+  // 顺手记一份基线，省得还要再跑一次。
+  // 注意：这里必须用动态导入，并且不要在模块顶层 await 它。baseline.js 会
+  // 静态导入本模块；如果本模块还在顶层 await，就会和 baseline.js 互相等待，
+  // Node 会报 unsettled top-level await，钥匙设好了但基线没记下。
+  try {
+    const { saveBaseline } = await import('./baseline.js')
+    const made = saveBaseline(a)
+    console.log(`基线也记下了（${made.files} 个文件）`)
   } catch (error) {
+    console.log(`基线没记成：${error?.message ?? error}（等下单独跑 node lib/baseline.js save）`)
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runCli().catch((error) => {
     console.error(String(error?.message ?? error))
     process.exitCode = 1
-  }
+  })
 }
