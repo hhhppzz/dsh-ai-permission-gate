@@ -4,6 +4,22 @@ A permission gate for dsh-go AI tool calls: **the AI files a request, you approv
 
 ![Architecture](assets/architecture.en.png)
 
+## Put the gate up first. Then let the AI run.
+
+> Every line of this project's code was written by AI. Human code contribution: 0%.
+>
+> Permission table, plugin, panel, docs, install and release material: all written by AI. The human does three things — asks, taps Approve, accepts the result. You don't need to write code to keep an AI under control.
+>
+> Handing over the work takes nerve. So I built the gate first. For every path, the permission table decides read, write, create and delete. If the AI wants something outside the table, it stops and files a request: which file, what change, and why. A human approves; the plugin checks the key, applies the change, and writes an audit entry.
+>
+> It will not stop an attacker, and it is not an OS sandbox. It is one plain rule: **ask before you touch a file.**
+>
+> An AI can move fast, but it needs to know where the walls are. A human can skip the code, but keeps the key.
+>
+> A tool-layer gate, MIT licensed. Put the gate up first. Then let the AI run.
+>
+> *Note: not just the code — the release material and this story were written by AI too. The human asks, nods, and keeps the key.*
+
 ## What it is
 
 - **The system-control plugin is a tool**: it locks files the AI does not need and keeps the AI inside a permission table. The AI can request access.
@@ -13,6 +29,14 @@ A permission gate for dsh-go AI tool calls: **the AI files a request, you approv
 - **Automation first, humans only accept**: requests, approval, apply, level derivation, audit and baseline are automated; you verify at checkpoints.
 
 v0.1.0 ships the reusable gate plugin and the optional panel. The charter/policy document layer is a pattern described in the docs; you write your own rules.
+
+## Who it is for
+
+- dsh-go users who let AI edit workspace files and want to approve requests first.
+- People who want to start in shadow mode, see what the AI touches, and then switch to enforce.
+- People who don't write code but want to set rules for their AI.
+
+Not for: OS-level sandboxing, stopping a hostile local user, or cross-account isolation. v0.1.0 covers guarded dsh-go tool calls; writes outside the workspace are audited, not blocked.
 
 ## Cold start
 
