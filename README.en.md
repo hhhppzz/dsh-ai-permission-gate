@@ -16,10 +16,10 @@ v0.1.0 ships the reusable gate plugin and the optional panel. The charter/policy
 
 ## Cold start
 
-First time here? Read `docs/冷启动.md` (Chinese).
+First time here? Start at `docs/冷启动.md` (Chinese), then pick by reader:
 
-- Human: read the boundaries → isolated install → strictest policy first → set passphrase and baseline in a real terminal → stay in shadow and review the log → then enforce.
-- AI: read-only first (README / design / boundary / policy format / install), run the self-contained test; do not install into a live plugins directory, change the mode, or ask for the passphrase without an explicit instruction from the human. Key init and baseline save are done by the human in a real terminal.
+- **Humans** → `docs/冷启动-人.md`: six plain-language steps.
+- **AI** → `docs/冷启动-AI.md`: strict flow — read-only inventory → summarize the repo → ask all user decisions at once → preflight → isolated install → human sets passphrase/baseline → shadow observation → enforce only after user confirmation. Includes failure handling and a handoff template.
 - Daily operation: only the charter is read each turn; master policy and system-control docs are read on demand under permissions.
 
 ## How it works
