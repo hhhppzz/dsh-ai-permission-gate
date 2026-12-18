@@ -1,4 +1,4 @@
-# dsh-system-control
+# dsh-ai-permission-gate
 
 A permission gate for dsh-go AI tool calls: **the AI files a request, you approve it, the plugin applies it.**
 
@@ -28,7 +28,7 @@ A permission gate for dsh-go AI tool calls: **the AI files a request, you approv
 - **The system-control docs are comments and change records**: how the tool works, where the boundaries are, and why it is built this way.
 - **Automation first, humans only accept**: requests, approval, apply, level derivation, audit and baseline are automated; you verify at checkpoints.
 
-v0.1.0 ships the reusable gate plugin and the optional panel. The charter/policy document layer is a pattern described in the docs; you write your own rules.
+v0.1.1 ships the reusable gate plugin and the optional panel. The charter/policy document layer is a pattern described in the docs; you write your own rules.
 
 ## Who it is for
 
@@ -36,7 +36,7 @@ v0.1.0 ships the reusable gate plugin and the optional panel. The charter/policy
 - People who want to start in shadow mode, see what the AI touches, and then switch to enforce.
 - People who don't write code but want to set rules for their AI.
 
-Not for: OS-level sandboxing, stopping a hostile local user, or cross-account isolation. v0.1.0 covers guarded dsh-go tool calls; writes outside the workspace are audited, not blocked.
+Not for: OS-level sandboxing, stopping a hostile local user, or cross-account isolation. v0.1.1 covers guarded dsh-go tool calls; writes outside the workspace are audited, not blocked.
 
 ## Cold start
 
@@ -61,17 +61,39 @@ First time here? Start at `docs/冷启动.md` (Chinese), then pick by reader:
 
 ## Install
 
-Requires Node.js ≥ 22. Copy the two packages to `~/.dsh/dsh-go/plugins/` as sibling directories named `system-control` and `system-control-panel`. Copy `config.example.json` to `~/.dsh/system-control/config.json`, create your `权限表.md` in the workspace (see `docs/权限表.md`), then in a real terminal:
+Requires Node.js ≥ 22; the dsh version range is in `package.json`'s `engines.dsh`. The package name is `dsh-ai-permission-gate`. The repository root is one dsh bundle, so the core and panel install together.
+
+### From a release
+
+Download `dsh-ai-permission-gate-0.1.1.tgz` from [Releases](https://github.com/hhhppzz/dsh-ai-permission-gate/releases), then run in a real terminal:
 
 ```bash
-node ~/.dsh/dsh-go/plugins/system-control/lib/keys.js init
-node ~/.dsh/dsh-go/plugins/system-control/lib/baseline.js save
+dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+```
+
+On the Android local engine, open **Settings → Plugins → Installed → Import local** and choose that `.tgz`.
+
+### From source
+
+```bash
+git clone https://github.com/hhhppzz/dsh-ai-permission-gate.git
+cd dsh-ai-permission-gate
+npm pack
+dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+```
+
+Then copy `config.example.json` to `~/.dsh/system-control/config.json`, create your `权限表.md` in the workspace (see `docs/权限表.md`), and in a real terminal:
+
+```bash
+CORE=~/.dsh/profiles/web/node_modules/dsh-ai-permission-gate/packages/system-control
+node "$CORE/lib/keys.js" init
+node "$CORE/lib/baseline.js" save
 ```
 
 Default mode is `shadow`. After reviewing `shadow.log`, switch to enforce:
 
 ```bash
-node ~/.dsh/dsh-go/plugins/system-control/lib/apply.js mode enforce
+node "$CORE/lib/apply.js" mode enforce
 ```
 
 See `docs/安装.md` (Chinese) for the full walkthrough and `docs/配置.md` for every config key.

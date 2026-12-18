@@ -1,0 +1,6 @@
+# 根包是唯一安装入口；核心和面板共用同一个 dsh.bundle。
+- insert:
+    - id: ai-permission-gate-core
+      name: dsh-ai-permission-gate/core
+    - id: ai-permission-gate-panel
+      name: dsh-ai-permission-gate

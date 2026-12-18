@@ -1,4 +1,4 @@
-# dsh-system-control
+# dsh-ai-permission-gate
 
 给 dsh-go 的 AI 工具调用加一道权限门禁：**AI 只提单，人点准，插件自己落地。**
 
@@ -28,7 +28,7 @@
 - **系统控制文档是注释与改进记录**：说明工具怎么用、边界在哪、为什么这样设计。
 - **全程自动化，人只验收**：申请 → 面板点准 → 插件落地；分级、适配、台账与备份自动跑，人只在关键节点核对。
 
-本仓库 v0.1.0 只发布可复用的两层：**权限门禁插件**与**可选面板**。总纲/总管理那套文档体系是一种落地范式，文档里给出通用写法，不替你写个人规则。
+本仓库 v0.1.1 只发布可复用的两层：**权限门禁插件**与**可选面板**。总纲/总管理那套文档体系是一种落地范式，文档里给出通用写法，不替你写个人规则。
 
 > **平常只用读总纲**（每回合执行要求）；总管理与系统控制文档按需申请读，不是每回合全读。
 
@@ -38,7 +38,7 @@
 - 想先跑影子模式，看清 AI 会碰哪些文件，再切真拦的人。
 - 不想写代码，但想学会给 AI 立规矩的人。
 
-它不面向：把它当操作系统沙箱、用来防恶意本地用户或做跨账号隔离的人。v0.1.0 覆盖 dsh-go 的受控工具调用；工作区外的写入以审计留痕为主。
+它不面向：把它当操作系统沙箱、用来防恶意本地用户或做跨账号隔离的人。v0.1.1 覆盖 dsh-go 的受控工具调用；工作区外的写入以审计留痕为主。
 
 ## 冷启动
 
@@ -72,28 +72,46 @@ AI 写申请单 → 人在面板点「准」（改锁要口令）→ 插件执�
 
 ## 安装
 
-要求：Node.js ≥ 22，dsh-go 兼容范围见面板 `package.json` 的 `engines.dsh`。
+要求：Node.js ≥ 22，dsh 兼容范围见 `package.json` 的 `engines.dsh`。安装包名是 `dsh-ai-permission-gate`。
 
-1. 复制两个包到 dsh-go 插件目录（两者当兄弟目录）：
-   ```
-   ~/.dsh/dsh-go/plugins/system-control/
-   ~/.dsh/dsh-go/plugins/system-control-panel/
-   ```
-   即把 `packages/system-control` 和 `packages/system-control-panel` 两个目录各复制一份并按上面命名。
-2. 把配置样例外置到 `~/.dsh/system-control/config.json` 并改成自己的路径：
+本仓库根目录就是一个 **dsh 组合包**，核心与面板一起装，不用再分开复制：
+
+### 从发布包安装
+
+下载 Release 里的 `dsh-ai-permission-gate-0.1.1.tgz`，在真终端执行：
+
+```bash
+dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+```
+
+Android 本机引擎还可以在 App 的「设置 → 插件 → 已安装 → 从本地导入」里选择这个 `.tgz`。
+
+### 从源码安装
+
+```bash
+git clone https://github.com/hhhppzz/dsh-ai-permission-gate.git
+cd dsh-ai-permission-gate
+npm pack
+dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
+```
+
+### 初始化
+
+1. 把配置样例外置到 `~/.dsh/system-control/config.json` 并改成自己的路径：
    ```bash
    mkdir -p ~/.dsh/system-control
    cp config.example.json ~/.dsh/system-control/config.json
    ```
-3. 在工作区放一份权限表（格式见 [docs/权限表.md](docs/权限表.md)，最小样例见 `examples/权限表.example.md`），默认路径 `<workspace>/权限表.md`，标题为 `## 权限表`。
-4. 在真终端初始化口令与基線：
+2. 在工作区放一份权限表（格式见 [docs/权限表.md](docs/权限表.md)，最小样例见 `examples/权限表.example.md`），默认路径 `<workspace>/权限表.md`，标题为 `## 权限表`。
+3. 在真终端初始化口令与基线：
    ```bash
-   node ~/.dsh/dsh-go/plugins/system-control/lib/keys.js init
-   node ~/.dsh/dsh-go/plugins/system-control/lib/baseline.js save
+   CORE=~/.dsh/profiles/web/node_modules/dsh-ai-permission-gate/packages/system-control
+   node "$CORE/lib/keys.js" init
+   node "$CORE/lib/baseline.js" save
    ```
-5. 重启或重载 dsh-go，确认面板出现「系统控制」。默认 `shadow`；跑一段确认记录合理后切真拦：
+4. 重启或重载 dsh-go，确认面板出现「系统控制」。默认 `shadow`；跑一段确认记录合理后切真拦：
    ```bash
-   node ~/.dsh/dsh-go/plugins/system-control/lib/apply.js mode enforce
+   node "$CORE/lib/apply.js" mode enforce
    ```
 
 > 如果曾装过旧版本插件（同用面板 id `permissions`），二者只装一份。本仓库版本不会动旧插件目录，但同一时间不要同时启用两个面板。
@@ -118,11 +136,12 @@ AI 写申请单 → 人在面板点「准」（改锁要口令）→ 插件执�
 ## 目录结构
 
 ```
-dsh-system-control/
+dsh-ai-permission-gate/
 ├── README.md / README.en.md
 ├── LICENSE
 ├── CHANGELOG.md
 ├── config.example.json
+├── cordis.patch.yml            根组合包入口
 ├── packages/
 │   ├── system-control/         核心插件
 │   │   ├── lib/

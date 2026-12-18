@@ -23,7 +23,7 @@ import { audit } from './grants.js'
 import { isReady, keyState, dataDir } from './keys.js'
 import { parsePolicy } from './parse.js'
 
-export const name = 'dsh-system-control'
+export const name = 'dsh-ai-permission-gate-core'
 export const inject = ['tools']
 
 // 路径统一从 paths.js 取，每次调用现取，测试可改环境变量。

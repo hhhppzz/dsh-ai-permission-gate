@@ -72,8 +72,22 @@ export function codeDirs() {
   // 本插件与面板自己始终算代码目录，即使 pluginsDir 扫描不到。
   const here = norm(dirname(dirname(fileURLToPath(import.meta.url))))
   const sibling = norm(join(dirname(here), 'system-control-panel'))
+  const bundleRoot = norm(dirname(dirname(here)))
+  const bundleRootReady = (() => {
+    try {
+      return Boolean(JSON.parse(readFileSync(join(bundleRoot, 'package.json'), 'utf8')).dsh?.bundle)
+    } catch {
+      return false
+    }
+  })()
   const extra = extraCodeDirsConfig().map(norm).filter((p) => p && existsSync(p))
-  return [...new Set([...list, here, ...(existsSync(sibling) ? [sibling] : []), ...extra])]
+  return [...new Set([
+    ...list,
+    here,
+    ...(existsSync(sibling) ? [sibling] : []),
+    ...(bundleRootReady ? [bundleRoot] : []),
+    ...extra,
+  ])]
 }
 
 /** 去掉尾部斜杠再比，免得 `/x/` 和 `/x` 当成两个东西。 */

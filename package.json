@@ -1,14 +1,102 @@
 {
-  "name": "dsh-system-control-workspace",
-  "version": "0.1.0",
-  "private": true,
+  "name": "dsh-ai-permission-gate",
+  "version": "0.1.1",
+  "private": false,
   "license": "MIT",
-  "description": "dsh-go 系统控制插件开源仓库",
+  "type": "module",
+  "description": "dsh-go 的 AI 文件权限门禁：AI 只提单，人点准，插件落地。",
+  "keywords": [
+    "dsh",
+    "dsh-go",
+    "deepseek-harness",
+    "ai-agent",
+    "permissions",
+    "access-control",
+    "human-in-the-loop",
+    "audit"
+  ],
+  "author": "hhhppzz",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hhhppzz/dsh-system-control.git"
+    "url": "https://github.com/hhhppzz/dsh-ai-permission-gate.git"
+  },
+  "homepage": "https://github.com/hhhppzz/dsh-ai-permission-gate#readme",
+  "bugs": {
+    "url": "https://github.com/hhhppzz/dsh-ai-permission-gate/issues"
+  },
+  "main": "./packages/system-control-panel/lib/index.js",
+  "exports": {
+    ".": "./packages/system-control-panel/lib/index.js",
+    "./core": "./packages/system-control/lib/index.js",
+    "./panel": "./packages/system-control-panel/lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "packages",
+    "cordis.patch.yml",
+    "config.example.json",
+    "docs",
+    "examples",
+    "assets",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "scripts": {
-    "test": "node packages/system-control/test/test.mjs"
+    "test": "node packages/system-control/test/test.mjs",
+    "pack:check": "npm pack --dry-run"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "系统控制",
+      "en": "System control"
+    },
+    "icon": "settings",
+    "contributes": {
+      "panels": [
+        {
+          "id": "permissions",
+          "title": {
+            "zh": "系统控制",
+            "en": "System control"
+          },
+          "icon": "settings",
+          "placement": [
+            "session.tab",
+            "features",
+            "plugin"
+          ]
+        }
+      ],
+      "composer.actions": [
+        {
+          "id": "open-permissions",
+          "label": {
+            "zh": "权限",
+            "en": "Rules"
+          },
+          "icon": "settings"
+        },
+        {
+          "id": "arm-key",
+          "label": {
+            "zh": "取口令",
+            "en": "Arm key"
+          },
+          "icon": "check"
+        }
+      ]
+    },
+    "wants": [
+      "draft"
+    ]
   }
 }

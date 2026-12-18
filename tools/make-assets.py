@@ -131,7 +131,7 @@ def write_social(path, cjk, fnt_path):
         rounded(d, [x, py, x + pw, py + ph], 22, PANEL2, outline=GREEN)
         center_text(d, [x, py, x + pw, py + ph], text, f_pill, GREEN)
 
-    d.text((760, 580), "github.com/hhhppzz/dsh-system-control · MIT", font=f_foot, fill=MUTED)
+    d.text((760, 580), "github.com/hhhppzz/dsh-ai-permission-gate · MIT", font=f_foot, fill=MUTED)
     img.save(path)
 
 

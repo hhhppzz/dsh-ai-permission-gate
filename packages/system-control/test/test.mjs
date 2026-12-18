@@ -668,8 +668,22 @@ groups.push('挡位')
 
 // ───────── 十、面板模块 ─────────
 groups.push('面板')
-check('面板', '包名已通用化', 'dsh-system-control-panel', panelIndex.name)
+check('面板', '包名已通用化', 'dsh-ai-permission-gate', panelIndex.name)
 check('面板', '面板读表口径=' + '核心', 'true', String(JSON.stringify(panelTable.parseRows(fixturePolicy)) === JSON.stringify(parse.parseRows(fixturePolicy))))
+
+// 根组合包：一个包同时装核心与面板
+{
+  const ROOT = join(HERE, '..', '..', '..')
+  const rootPkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+  const rootPatch = readFileSync(join(ROOT, 'cordis.patch.yml'), 'utf8')
+  check('打包', '根包名', 'dsh-ai-permission-gate', rootPkg.name)
+  check('打包', '根包是 dsh 组合包', './cordis.patch.yml', rootPkg.dsh?.bundle?.patch)
+  check('打包', '根包声明原生面板', 'permissions', rootPkg.dshGo?.contributes?.panels?.[0]?.id)
+  check('打包', '根 patch 装核心', 'true', String(rootPatch.includes('dsh-ai-permission-gate/core')))
+  check('打包', '根 patch 装面板', 'true', String(rootPatch.includes('name: dsh-ai-permission-gate')))
+  check('打包', '核心导出存在', 'true', String(existsSync(join(ROOT, rootPkg.exports['./core']))))
+  check('打包', '面板导出存在', 'true', String(existsSync(join(ROOT, rootPkg.exports['.']))))
+}
 
 // 入口注册冒烟：用假 ctx 验证 apply() 能注册守卫与面板，不依赖真实 dsh-go
 {

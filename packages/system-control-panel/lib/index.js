@@ -39,7 +39,7 @@ import { baselineFile, checkBaseline, saveBaseline } from '../../system-control/
 import { levelOfPath } from '../../system-control/lib/levels.js'
 import { policyFile } from '../../system-control/lib/paths.js'
 
-export const name = 'dsh-system-control-panel'
+export const name = 'dsh-ai-permission-gate'
 
 // ───────── 文案（改一句话只改这里） ─────────
 

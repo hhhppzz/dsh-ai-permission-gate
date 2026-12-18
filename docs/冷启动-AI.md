@@ -5,7 +5,7 @@
 > 总原则：**先只读，后决策；先隔离，后正式；先影子，后真拦；口令永远由用户在真终端输入。**
 
 ```
-只读盘点 ──► 归纳给用户 ──► 拿决定 ──► 预检 ──► 复制+配置 ──► 人手设口令/基线
+只读盘点 ──► 归纳给用户 ──► 拿决定 ──► 预检 ──► 安装组合包 ──► 人手设口令/基线
                   ▲                                               │
                   └──────── 有冲突/失败就停 ◄── 待用户重启与观察 ◄─┘
                                          │
@@ -39,7 +39,7 @@
 
 ```bash
 node --version
-cd packages/system-control && node test/test.mjs
+npm test
 ```
 
 **验收**：测试输出「全部通过」。（条数以实际输出为准，不写死数字。）
@@ -52,15 +52,14 @@ cd packages/system-control && node test/test.mjs
 > **我读到的**
 > - 这个仓库是：给 dsh-go 的 AI 工具调用加权限门禁（AI 提单 → 人点准 → 插件落地）。
 > - 它不提供：OS 沙箱；也不替你写总纲/总管理等规则文本。
-> - 我接下来会做：先隔离安装到 `[待确认路径]`，配 `[待确认配置]`，由你在终端设口径/基线，首次启动保持影子模式。
+> - 我接下来会做：先隔离安装 `<tgz 或仓库包>` 到 `[待确认 profile]`，配 `[待确认配置]`，由你在终端设口令/基线，首次启动保持影子模式。
 > - 风险/边界：bash 是启发式判定，工作区外写入只留痕不拦。
 >
 > **需要你决定的**
-> 1. 安装目录是否用 `<默认路径>`？已有插件目录里有没有同名面板/核心要避开？
+> 1. 安装到哪个 profile（dsh-go 手机本机默认 `web`）？已有 `permissions` 面板或旧版核心要避开？
 > 2. 工作区路径、权限表路径、数据目录、pluginsDir 分别用什么？
 > 3. 权限表里哪些顶层文档要常开读（通常只有总纲）；哪些路径要列入 `sealedPaths`？
-> 4. 要不要装面板（`system-control-panel`）？
-> 5. 首次启动用 `shadow` 观察多久？谁、在什么时候切 `enforce`？
+> 4. 首次启动用 `shadow` 观察多久？谁、在什么时候切 `enforce`？
 
 **规则**：
 
@@ -73,28 +72,36 @@ cd packages/system-control && node test/test.mjs
 ```bash
 ls ~/.dsh/dsh-go/plugins
 grep -R '"id": "permissions"' ~/.dsh/dsh-go/plugins/*/package.json 2>/dev/null
+ls ~/.dsh/profiles/web/node_modules/dsh-ai-permission-gate 2>/dev/null || true
 git ls-files | grep -E 'keys\.json|audit\.log|requests\.json|grants\.json|config\.json' || true
 ```
 
 检查：
 
 - Node 版本 ≥ 22。
-- 插件目录内是否已有 `system-control` / `system-control-panel` 或旧版提供面板 `permissions` 的插件。
+- 目标 profile 内是否已有 `dsh-ai-permission-gate`，或旧版提供 `permissions` 面板的插件。
 - 仓库没有运行数据、`config.json` 被跟踪。
 
 **验收**：没有冲突，或冲突已由用户决定处理方式（停用旧版/换位置）。
 **失败处理**：停止安装并报告；不要替用户删旧插件。
 
-## 4. 隔离复制与配置（写入，按用户确认）
+## 4. 隔离安装与配置（写入，按用户确认）
 
-1. 把两个包复制到用户确认的插件目录，目录名：
+1. 仓库根目录是一个 dsh 组合包（`dsh-ai-permission-gate`）。先按用户确认的 profile 和包路径安装：
 
-   ```text
-   <pluginsDir>/system-control
-   <pluginsDir>/system-control-panel
+   ```bash
+   npm pack
+   dsh plugin --profile web add ./dsh-ai-permission-gate-0.1.1.tgz
    ```
 
-   两目录保持兄弟关系。复制后检查面板的相对引用能解析（`packages/system-control-panel/lib/table.js` 引 `../../system-control/lib/parse.js`）。
+   Android 本机引擎也可以由用户在 App 的「设置 → 插件 → 已安装 → 从本地导入」里选这个 `.tgz`。
+   装完确认：
+
+   ```bash
+   dsh --profile web --dump-config | grep -n "ai-permission-gate"
+   ```
+
+   应看到 `ai-permission-gate-core` 和 `ai-permission-gate-panel` 两个入口。
 
 2. 复制配置样例到数据目录：`<dataDir>/config.json`（默认 `~/.dsh/system-control/config.json`）。
    写入用户确认的：`workspace`、`policyFile`、`policyTableHeading`、`dataDir`、`pluginsDir`、`sealedPaths`、`extraCodeDirs`、`timezone`、`baselineWatchDirs`、`backupFile`。
@@ -103,6 +110,7 @@ git ls-files | grep -E 'keys\.json|audit\.log|requests\.json|grants\.json|config
 
 **验收**：
 
+- 组合包已安装，核心与面板两个入口都出现在配置里；
 - `config.json` 是合法 JSON；
 - 权限表标题与 `policyTableHeading` 一致，解析行数 > 0，且存在兜底行；
 - 没有把配置/钥匙/日志写进仓库目录。
@@ -112,15 +120,16 @@ git ls-files | grep -E 'keys\.json|audit\.log|requests\.json|grants\.json|config
 向用户输出下面两条命令，**让用户在自己的真终端里执行**：
 
 ```bash
-node <pluginsDir>/system-control/lib/keys.js init
-node <pluginsDir>/system-control/lib/baseline.js save
+CORE=~/.dsh/profiles/web/node_modules/dsh-ai-permission-gate/packages/system-control
+node "$CORE/lib/keys.js" init
+node "$CORE/lib/baseline.js" save
 ```
 
 等待用户回执后再检查：
 
 ```bash
-node <pluginsDir>/system-control/lib/keys.js state
-node <pluginsDir>/system-control/lib/baseline.js check
+node "$CORE/lib/keys.js" state
+node "$CORE/lib/baseline.js" check
 ```
 
 **验收**：`keyState.ready` 为真；基线 `ok: true`。
@@ -140,7 +149,7 @@ node <pluginsDir>/system-control/lib/baseline.js check
 只有用户明确说“切真拦”才执行（由用户在面板确认并输口令，或在真终端执行）：
 
 ```bash
-node <pluginsDir>/system-control/lib/apply.js mode enforce
+node "$CORE/lib/apply.js" mode enforce
 ```
 
 验收：模式为 `enforce`；面板显示真拦；做一次无害的被拦测试（写一份只读顶层文档），应被拦且 `audit.log` 有对应记录。
@@ -159,7 +168,7 @@ node <pluginsDir>/system-control/lib/apply.js mode enforce
 ## 9. 交付回执模板（完成后发给用户）
 
 > **冷启动完成**
-> - 插件位置：`…`
+> - 插件包：`dsh-ai-permission-gate`（profile：`web`）
 > - 工作区 / 权限表：`…`
 > - 数据目录：`…`
 > - 当前模式：`shadow`（或用户确认后的 `enforce`）

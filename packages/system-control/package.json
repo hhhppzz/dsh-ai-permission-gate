@@ -1,25 +1,15 @@
 {
-  "name": "dsh-system-control",
-  "version": "0.1.0",
-  "private": false,
+  "name": "dsh-ai-permission-gate-core",
+  "version": "0.1.1",
+  "private": true,
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
-  "description": "dsh-go 系统控制插件：AI 只提单，人点准，插件落地。工具层权限门禁。",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/hhhppzz/dsh-system-control.git",
-    "directory": "packages/system-control"
-  },
+  "description": "AI 文件权限门禁核心：判定、申请、授权、审计。",
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
     "test": "node test/test.mjs"
-  },
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
   }
 }
