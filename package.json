@@ -1,0 +1,14 @@
+{
+  "name": "dsh-system-control-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "dsh-go 系统控制插件开源仓库",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hhhppzz/dsh-system-control.git"
+  },
+  "scripts": {
+    "test": "node packages/system-control/test/test.mjs"
+  }
+}

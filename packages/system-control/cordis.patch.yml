@@ -1,0 +1,4 @@
+# id: 唯一即可；name 必须与 package.json 的 name 一致。
+- insert:
+    - id: system-control
+      name: dsh-system-control

@@ -1,0 +1,69 @@
+{
+  "name": "dsh-system-control-panel",
+  "version": "0.1.0",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "description": "系统控制的 dsh-go 原生面板：审批、权限表、挡位、钥匙、基线。",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hhhppzz/dsh-system-control.git",
+    "directory": "packages/system-control-panel"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "系统控制",
+      "en": "System control"
+    },
+    "icon": "settings",
+    "contributes": {
+      "panels": [
+        {
+          "id": "permissions",
+          "title": {
+            "zh": "系统控制",
+            "en": "System control"
+          },
+          "icon": "settings",
+          "placement": [
+            "session.tab",
+            "features",
+            "plugin"
+          ]
+        }
+      ],
+      "composer.actions": [
+        {
+          "id": "open-permissions",
+          "label": {
+            "zh": "权限",
+            "en": "Rules"
+          },
+          "icon": "settings"
+        },
+        {
+          "id": "arm-key",
+          "label": {
+            "zh": "取口令",
+            "en": "Arm key"
+          },
+          "icon": "check"
+        }
+      ]
+    },
+    "wants": [
+      "draft"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "dsh-system-control",
+  "version": "0.1.0",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "description": "dsh-go 系统控制插件：AI 只提单，人点准，插件落地。工具层权限门禁。",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hhhppzz/dsh-system-control.git",
+    "directory": "packages/system-control"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "test": "node test/test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

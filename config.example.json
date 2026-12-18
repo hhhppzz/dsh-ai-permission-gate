@@ -1,0 +1,12 @@
+{
+  "workspace": "/path/to/your/workspace",
+  "policyFile": "/path/to/your/workspace/权限表.md",
+  "policyTableHeading": "权限表",
+  "dataDir": "/home/you/.dsh/system-control",
+  "pluginsDir": "/home/you/.dsh/dsh-go/plugins",
+  "extraCodeDirs": [],
+  "sealedPaths": [],
+  "timezone": "Asia/Shanghai",
+  "baselineWatchDirs": ["lib"],
+  "backupFile": "/tmp/system-control-backup.md"
+}

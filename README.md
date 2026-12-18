@@ -1,0 +1,128 @@
+# dsh-system-control
+
+给 dsh-go 的 AI 工具调用加一道权限门禁：**AI 只提单，人点准，插件自己落地。**
+
+![架构图](assets/architecture.png)
+
+## 定位
+
+- **系统控制插件是工具**：锁住工作区里没必要对 AI 敞开的文件，把 AI 框在权限表内；AI 想要权限可以写申请单。
+- **总纲是每回合执行要求**：干活前先读的工作要求（不随本插件分发，属于使用者自己的工作流文档）。
+- **总管理是大脑**：组织结构、权限表、自动化流程、新文件/新目录自动分级、备份管理都由它统筹（同样是使用者的规则文档层）。
+- **系统控制文档是注释与改进记录**：说明工具怎么用、边界在哪、为什么这样设计。
+- **全程自动化，人只验收**：申请 → 面板点准 → 插件落地；分级、适配、台账与备份自动跑，人只在关键节点核对。
+
+本仓库 v0.1.0 只发布可复用的两层：**权限门禁插件**与**可选面板**。总纲/总管理那套文档体系是一种落地范式，文档里给出通用写法，不替你写个人规则。
+
+> **平常只用读总纲**（每回合执行要求）；总管理与系统控制文档按需申请读，不是每回合全读。
+
+## 冷启动
+
+第一次拿到仓库，先读 [docs/冷启动.md](docs/冷启动.md)。
+
+- 人：按顺序看边界 → 隔离安装 → 最严权限表起步 → 真终端设口令与基线 → 默认影子观察 → 再切真拦。
+- AI：先只读 README / 设计思路 / 安全边界 / 权限表 / 安装，再跑自包含测试；没有人工明确指令不装正式目录、不动模式、不索取口令。`keys.js init` 与 `baseline.js save` 由人在真终端做。
+- 日常运行只读总纲这一份执行要求；总管理、系统控制文档和其他文件按权限按需读。
+
+## 机制
+
+```
+工具调用 → 目标路径 → 层级 R1–R4 → 权限表四开关 → 挡位 / 限时授权 / 一次授权
+                                                    ↓
+                                      放行 / 拒绝（或影子模式只记账）
+
+AI 写申请单 → 人在面板点「准」（改锁要口令）→ 插件执行并留审计
+```
+
+- **层级 R1–R4**：只看路径结构；顶层 R1、区管理 R2、文件夹 R3、文件 R4，新目录自动归位。
+- **四开关**：读 / 写 / 建 / 删 各自独立，权限表逐行给。
+- **性质**：`工作` / `玩闹`，只影响提示语气，不影响判定。
+- **挡位 0–3**：暂时放宽范围，到期自动落回。
+- **限时授权 / 按次授权**：给具体路径的临时放行。
+- **Ed25519 签名令牌**：改锁类操作凭口令签发，一次性使用。
+- **影子模式**：默认只记 `shadow.log` 不拦，确认误伤可接受再切真拦。
+- **审计与基线**：审计全量追加；基线盯插件代码，改了会亮警。
+- **自动分级与适配**：新增目录/文件按层级规则进表，兜底行兜住没登记的路径。
+
+## 安装
+
+要求：Node.js ≥ 22，dsh-go 兼容范围见面板 `package.json` 的 `engines.dsh`。
+
+1. 复制两个包到 dsh-go 插件目录（两者当兄弟目录）：
+   ```
+   ~/.dsh/dsh-go/plugins/system-control/
+   ~/.dsh/dsh-go/plugins/system-control-panel/
+   ```
+   即把 `packages/system-control` 和 `packages/system-control-panel` 两个目录各复制一份并按上面命名。
+2. 把配置样例外置到 `~/.dsh/system-control/config.json` 并改成自己的路径：
+   ```bash
+   mkdir -p ~/.dsh/system-control
+   cp config.example.json ~/.dsh/system-control/config.json
+   ```
+3. 在工作区放一份权限表（格式见 [docs/权限表.md](docs/权限表.md)，最小样例见 `examples/权限表.example.md`），默认路径 `<workspace>/权限表.md`，标题为 `## 权限表`。
+4. 在真终端初始化口令与基線：
+   ```bash
+   node ~/.dsh/dsh-go/plugins/system-control/lib/keys.js init
+   node ~/.dsh/dsh-go/plugins/system-control/lib/baseline.js save
+   ```
+5. 重启或重载 dsh-go，确认面板出现「系统控制」。默认 `shadow`；跑一段确认记录合理后切真拦：
+   ```bash
+   node ~/.dsh/dsh-go/plugins/system-control/lib/apply.js mode enforce
+   ```
+
+> 如果曾装过旧版本插件（同用面板 id `permissions`），二者只装一份。本仓库版本不会动旧插件目录，但同一时间不要同时启用两个面板。
+
+详细步骤见 [docs/安装.md](docs/安装.md)。
+
+## 上手
+
+- 权限表用六列 Markdown 表：`路径 | 性质 | 读 | 写 | 建 | 删`，勾用 `√`，叉用 `×`。
+- 没登记的路径走兜底行；兜底默认全关。
+- 权限表只给工作区用，工作区外路径不归本插件判定（写操作会留审计痕）。
+- AI 申请权限走 `grantFor` / `addRequest`；面板上点准；改锁、改表、改代码要口令。
+
+## 配置
+
+`config.example.json` 列了全部字段：`workspace`、`policyFile`、`policyTableHeading`、`dataDir`、`pluginsDir`、`extraCodeDirs`、`sealedPaths`、`timezone`、`baselineWatchDirs`、`backupFile`。每项含义与环境变量覆盖见 [docs/配置.md](docs/配置.md)。
+
+## 安全边界（先读这个）
+
+这是**工具层守卫**，不是 OS 沙箱。bash 靠正则与分词判断，会漏判也会误报；工作区外写入不拦但留痕；威胁模型是防 AI 误动手，不是防恶意本地用户。详见 [docs/安全边界.md](docs/安全边界.md)。
+
+## 目录结构
+
+```
+dsh-system-control/
+├── README.md / README.en.md
+├── LICENSE
+├── CHANGELOG.md
+├── config.example.json
+├── packages/
+│   ├── system-control/         核心插件
+│   │   ├── lib/
+│   │   └── test/
+│   └── system-control-panel/   面板插件（可选）
+│       └── lib/
+├── docs/
+│   ├── 冷启动.md
+│   ├── 安装.md
+│   ├── 配置.md
+│   ├── 权限表.md
+│   ├── 安全边界.md
+│   └── 设计思路.md
+├── examples/权限表.example.md
+├── tools/make-assets.py
+└── assets/
+```
+
+## 开发测试
+
+```bash
+npm test
+```
+
+测试全部在临时目录里跑（fixture 工作区 + 临时数据目录），不依赖本机真实工作区或钥匙库。
+
+## License
+
+MIT © hhhppzz
